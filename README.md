@@ -2,7 +2,7 @@
 
 A quiet countdown timer for studying, made for iPhone. Plain HTML, CSS and JavaScript: no frameworks, no build step, no server.
 
-Live: https://study-timer-delta-indol.vercel.app
+Live: https://study-timer-nine-rose.vercel.app
 
 ## Features
 
@@ -23,7 +23,9 @@ Any static file server works. Opening `index.html` directly doesn't, because the
 ## Test and deploy
 
     node test.mjs
-    vercel deploy --prod
+    git push
+
+Vercel deploys every push to `main`.
 
 ## Files
 
