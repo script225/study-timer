@@ -25,6 +25,7 @@
   <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></symbol>
   <symbol id="i-sound" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16ZM10 21h4"/></symbol>
   <symbol id="i-mute" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16ZM10 21h4M4 4l16 16"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3M8 6.5 12 3l4 3.5M8 10H5.5v11h13V10H16"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></symbol>
 </svg>
 
@@ -91,18 +92,30 @@
 
 <dialog id="musicSheet" aria-label="Music">
   <h2>Music</h2>
-  <p>Turn the phone sideways during a session to see the record.</p>
-  <label class="switch"><span>Always show the record</span><input type="checkbox" id="always" role="switch"></label>
-  <p class="dim">A website can't see what Apple Music is playing, so use this for a plain record.</p>
   <h3>Spotify</h3>
+  <p class="dim">The record shows whenever Spotify is playing, with the cover and song.</p>
+  <button class="key go" id="login">Log in with Spotify</button>
   <div id="spotifyOff">
-    <p class="dim">Shows the cover and song. Needs Premium. On Spotify's developer dashboard, create an app, choose Web API and add this redirect link:</p>
+    <p class="dim">Needs Premium. On Spotify's developer dashboard, create an app, choose Web API and add this redirect link:</p>
     <code id="redirect"></code>
     <a class="key" href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Open dashboard</a>
     <form id="connect"><input name="id" placeholder="Paste the Client ID" aria-label="Spotify Client ID" autocomplete="off" autocapitalize="off" spellcheck="false" required><button class="key go">Connect</button></form>
   </div>
   <div id="spotifyOn"><p class="good">Connected.</p><button class="key" id="disconnect">Disconnect</button></div>
   <p class="good" id="problem" role="status"></p>
+  <label class="switch" id="alwaysRow"><span>Always show the record</span><input type="checkbox" id="always" role="switch"></label>
+  <p class="dim">For Apple Music, which a website can't see. Shows a plain record.</p>
+</dialog>
+
+<dialog id="install" aria-label="Hide the browser bars">
+  <h2>Hide the browser bars</h2>
+  <p class="dim">iPhone doesn't let a website hide them. Opening Study Timer from your Home Screen does.</p>
+  <ol>
+    <li><span>Tap <b>Share</b> <svg><use href="#i-share"/></svg> next to the address</span></li>
+    <li><span>Choose <b>Add to Home Screen</b>. It may be under More</span></li>
+    <li><span>Open <b>Study Timer</b> from the new icon</span></li>
+  </ol>
+  <button class="key" id="anyway">Maximize with the bars for now</button>
 </dialog>
 </body>
 </html>

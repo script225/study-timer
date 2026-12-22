@@ -4,7 +4,7 @@ import { drawMarble, averageColor, plateColors, PLAIN } from './vinyl.js';
 
 const $ = id => document.getElementById(id);
 const app = $('app'), store = new Store(localStorage);
-const calm = matchMedia('(prefers-reduced-motion: reduce)'), sideways = matchMedia('(orientation: landscape)');
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const installed = navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
 const pref = (key, value) => value === undefined ? localStorage.getItem(key) === 'true' : localStorage.setItem(key, value);
 if (localStorage.getItem('sound') === null) pref('sound', true);
@@ -25,7 +25,7 @@ const icon = name => {
 
 // ---------- Drawing the screen
 
-const hasVinyl = () => !!store.active && (!!song || pref('always'));
+const hasVinyl = () => !!song || pref('always');
 
 /** For changes that move things around: the browser morphs the old layout into the new one. */
 function morph(change) {
@@ -125,15 +125,14 @@ function update() {
 $('go').onclick = () => {
   prepareSound();
   hint = '';
-  const act = () => { !store.active ? store.start() : store.active.end ? store.pause() : store.resume(); render(); };
-  // Only morph when the record is about to appear, so Pause stays instant.
-  !store.active && pref('always') && sideways.matches ? morph(act) : act();
+  !store.active ? store.start() : store.active.end ? store.pause() : store.resume();
+  render();
   update();
 };
 $('end').onclick = () => {
   if (!store.active) return openHistory();
-  const act = () => { store.stop(); render(); };
-  hasVinyl() && sideways.matches ? morph(act) : act();
+  store.stop();
+  render();
   update();
 };
 for (const value of [15, 25, 45, 60]) {
@@ -189,14 +188,19 @@ async function stayAwake() {
 
 // ---------- Full screen
 
+const canFill = !!document.documentElement.requestFullscreen;   // never on iPhone, in any browser
 $('maximize').onclick = event => {
   event.stopPropagation();
-  // iPhone can't do this from a web page, so there it comes from the Home Screen version.
-  if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
-  hint = !installed && !document.documentElement.requestFullscreen
-    ? 'For true full screen: Share, then Add to Home Screen' : 'Tap to exit full screen';
+  if (!installed && !canFill && !pref('knowsInstall')) return $('install').showModal();
+  if (canFill) document.documentElement.requestFullscreen().catch(() => {});
+  hint = 'Tap to exit full screen';
   setFull(true);
   setTimeout(() => { hint = ''; if (full) render(); }, 4000);
+};
+$('anyway').onclick = event => {
+  pref('knowsInstall', true);
+  $('install').close();
+  $('maximize').onclick(event);
 };
 app.onclick = () => { if (full) { document.exitFullscreen?.().catch(() => {}); setFull(false); } };
 addEventListener('keydown', e => { if (e.key === 'Escape' && full) setFull(false); });
@@ -209,24 +213,23 @@ function setFull(on) {
 
 // ---------- The record
 
-let polling;
-/** Only asks Spotify while the record could be on screen. */
-function listen() {
+let polling, asking = false;
+/** Checks Spotify every few seconds while the page is on screen. */
+async function listen() {
   clearTimeout(polling);
-  if (!spotify.connected || !store.active || document.hidden || !sideways.matches) return;
-  polling = setTimeout(async () => {
-    const found = await spotify.playing();
-    if (found !== undefined && store.active && found?.id !== song?.id) {
-      const before = hasVinyl();
-      song = found;
-      showSong();
-      before === hasVinyl() ? render() : morph(render);
-    }
-    polling = null;
-    if (store.active) listenLater();
-  }, 0);
+  if (asking || !spotify.connected || document.hidden) return;
+  asking = true;
+  const found = await spotify.playing();
+  asking = false;
+  if (found !== undefined && found?.id !== song?.id) {
+    const before = hasVinyl();
+    song = spotify.connected ? found : null;
+    if (hasVinyl()) showSong();
+    before === hasVinyl() ? render() : morph(render);
+  }
+  clearTimeout(polling);
+  polling = setTimeout(listen, song ? 4000 : 6000);
 }
-function listenLater() { clearTimeout(polling); polling = setTimeout(listen, 4000); }
 
 /** Fades the next record in over the last one while both keep turning. */
 async function showSong() {
@@ -354,10 +357,12 @@ function showMusic(problem = '') {
   $('redirect').textContent = spotify.redirect;
   $('connect').elements.id.value = spotify.clientID;
   $('spotifyOn').hidden = !spotify.connected;
-  $('spotifyOff').hidden = spotify.connected;
-  $('problem').textContent = problem;
+  $('login').hidden = spotify.connected || !spotify.ready;
+  $('spotifyOff').hidden = spotify.connected || spotify.ready;
+  $('problem').textContent = problem || spotify.problem;
 }
 $('always').onchange = e => { pref('always', e.target.checked); render(); };
+$('login').onclick = () => spotify.connect();
 $('connect').onsubmit = e => { e.preventDefault(); spotify.connect(e.target.elements.id.value); };
 $('disconnect').onclick = () => { spotify.disconnect(); song = null; shown = null; showMusic(); render(); };
 
@@ -369,7 +374,6 @@ document.addEventListener('visibilitychange', () => {
   render();
   update();
 });
-sideways.addEventListener('change', listen);
 addEventListener('storage', () => location.reload());                   // changed in another tab
 
 store.finishIfDue();

@@ -95,17 +95,21 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 .arm { position: absolute; inset: 0; stroke: none; transform-origin: 87.5% 14.5%; transform: rotate(-4deg); will-change: transform;
   filter: drop-shadow(-.8cqmin 1.2cqmin 1cqmin rgb(0 0 0 / .4)); transition: transform .9s var(--spring); }
 
+/* With the record: it takes the ring's place and the time moves below it */
+.vinyl .dial, .vinyl .summary { display: none; }
+.vinyl .deck, .vinyl .song { display: block; }
+.vinyl .clock { grid-area: summary; height: clamp(116px, 19dvh, 160px); margin: 10px 0; }
+.vinyl #time { font-size: min(84px, 26cqw, 50cqh); padding: .08em .1em; }
+.vinyl .note { position: static; }
+
 /* Sideways */
 @media (orientation: landscape) {
   #app { grid: "stage bar" 44px "stage summary" minmax(0, 1fr) "stage presets" auto "stage controls" auto / minmax(0, 1fr) minmax(324px, 380px); }
   .summary { align-self: end; }
   .presets, .controls { max-width: none; }
-  .vinyl .dial, .vinyl .summary, .vinyl .presets { display: none; }
-  .vinyl .deck { display: block; }
-  .vinyl .clock { grid-area: 2 / 2 / 4 / 3; }
-  .vinyl #time { font-size: min(84px, 26cqw); padding: .1em; }
-  .vinyl .song { display: block; }
-  .vinyl .note { position: static; }
+  .vinyl .clock { grid-area: 2 / 2 / 3 / 3; height: auto; margin: 0; }
+  .vinyl:not([data-state=idle]) .presets { display: none; }
+  .vinyl:not([data-state=idle]) .clock { grid-row-end: 4; }
 }
 
 /* Maximized: just the time, as large as it fits */
@@ -114,12 +118,15 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 .full .line { display: block; grid-area: line; border-radius: 9px; background: var(--track); overflow: hidden; }
 #line { display: block; height: 100%; border-radius: 9px; background: var(--accent); transform-origin: left; transition: transform .5s var(--spring); }
 [data-state=paused] #line { background: var(--muted); }
-.full #time, .full.vinyl #time { font-size: min(calc(100cqw / var(--wide, 2.75)), 80cqh); padding: 0; pointer-events: none; }
+.full #time { font-size: min(calc(100cqw / var(--wide, 2.75)), 80cqh); padding: 0; pointer-events: none; }
+#app.full.vinyl { grid: "stage" minmax(0, 1fr) "clock" 230px "line" 3px / minmax(0, 1fr); }
+.full.vinyl .clock { grid-area: clock; height: auto; margin: 0; }
+.full.vinyl #time { font-size: min(calc(100cqw / var(--wide, 2.75)), 56cqh); }
 .full .note { position: absolute; top: auto; bottom: 0; }
 @media (orientation: landscape) {
   #app.full.vinyl { grid: "stage clock" minmax(0, 1fr) "stage line" 3px / auto minmax(0, 1fr); }
   .full.vinyl .stage { width: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 32px); max-width: 46vw; }
-  .full.vinyl .clock { grid-area: clock; }
+  #app.full.vinyl .clock { grid-area: clock; }
 }
 
 /* Moving between layouts: the time and the record travel, everything else fades. */
@@ -180,3 +187,12 @@ code { display: block; font-size: 15px; overflow-wrap: anywhere; -webkit-user-se
   .arm, dialog, .switch input::after { transition-duration: 0s; }
   ::view-transition-group(*) { animation-duration: 0s; }
 }
+
+ol { list-style: none; padding: 0; counter-reset: step; margin-bottom: 20px; }
+ol li { counter-increment: step; gap: 14px; min-height: 60px; }
+ol li::before { content: counter(step); flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--accent); display: grid; place-items: center; font-weight: 600; }
+ol svg { width: 20px; height: 20px; vertical-align: -3px; }
+dialog > .key { width: 100%; }
+#musicSheet h3 { margin-top: 0; }
+#alwaysRow { border-top: 1px solid #333; margin-top: 20px; padding-top: 12px; }
+#problem:empty { display: none; }

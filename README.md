@@ -9,7 +9,7 @@ Live: https://study-timer-delta-indol.vercel.app
 - Countdown from 1 to 180 minutes, with pause and early end
 - Subjects, daily total, streak and history, saved only on the device
 - Full-screen mode, landscape layout, screen kept awake while counting
-- A turntable in landscape that shows the current Spotify song
+- A turntable that plays along whenever Spotify does, with the cover and song
 - Works offline once opened
 
 On iPhone, use Share > Add to Home Screen to run it without Safari's bars.
