@@ -1,6 +1,6 @@
-import { Store, remaining, clock, duration, day, ringColors, ringShare, ringMinutes } from './core.js';
+import { Store, remaining, clock, duration, day, ringShare, ringMinutes } from './core.js';
 import { spotify } from './spotify.js';
-import { drawRecord, pixelsOf } from './vinyl.js';
+import { drawRecord } from './vinyl.js';
 
 const $ = id => document.getElementById(id);
 const app = $('app'), store = new Store(localStorage);
@@ -51,6 +51,8 @@ function render(animate = true) {
   }
   $('end').setAttribute('aria-label', timer ? 'End' : 'History');
   for (const key of $('presets').children) key.setAttribute('aria-pressed', store.minutes == key.value);
+  app.dataset.ring = ringColor();
+  for (const dot of $('colors').children) dot.setAttribute('aria-pressed', dot.dataset.ring === ringColor());
   $('sound').setAttribute('aria-pressed', pref('sound'));
   $('sound').querySelector('use').setAttribute('href', pref('sound') ? '#i-sound' : '#i-mute');
 
@@ -169,6 +171,13 @@ $('end').onclick = () => {
 for (const value of [15, 25, 45, 60]) {
   $('presets').append(el('button', { className: 'key', value, textContent: value, onclick: () => setMinutes(value) }));
 }
+const RING_COLORS = ['pink', 'orange', 'red', 'black', 'white'];
+const ringColor = () => RING_COLORS.includes(localStorage.getItem('ring')) ? localStorage.getItem('ring') : 'orange';
+for (const name of RING_COLORS) {
+  const dot = el('button', { ariaLabel: name, onclick: () => { localStorage.setItem('ring', name); render(); } });
+  dot.dataset.ring = name;
+  $('colors').append(dot);
+}
 function setMinutes(value, animate = true) {
   store.last = null;
   store.set('minutes', Math.min(180, Math.max(1, value)));
@@ -261,25 +270,22 @@ async function listen() {
   polling = setTimeout(listen, song ? 4000 : 6000);
 }
 
-/** Fades the next record in over the last one while both keep turning. */
+/** Fades the next cover in under the glass. */
 async function showSong() {
   const track = song, key = track?.id ?? '';
   shown = key;
-  let cover = null, colors = null;
+  let cover = null;
   if (track?.cover) {
     try {
-      cover = Object.assign(new Image(), { crossOrigin: 'anonymous', alt: '', src: track.cover });
+      cover = Object.assign(new Image(), { src: track.cover });
       await cover.decode();
-      colors = ringColors(pixelsOf(cover));
     } catch { cover = null; }
     if (shown !== key) return;      // skipped ahead while loading
   }
-  for (let i = 0; i < 5; i++) colors ? app.style.setProperty(`--c${i + 1}`, colors[i]) : app.style.removeProperty(`--c${i + 1}`);
   if (!hasVinyl()) return;          // the record shrinks away with its last cover still on
-  const canvas = el('canvas'), label = el('div', { className: 'label' }, cover ?? icon('note'));
-  drawRecord(canvas);
-  const disc = el('div', { className: 'disc' }, canvas, label), old = [...$('spin').children];
-  $('spin').append(disc);
+  const disc = el('canvas'), old = [...$('covers').children];
+  drawRecord(disc, cover);
+  $('covers').append(disc);
   const text = $('song');
   if (track) text.replaceChildren(el('div', { textContent: track.title }), el('small', { textContent: track.artist }));
   if (track) text.animate({ opacity: [0, 1] }, 600);

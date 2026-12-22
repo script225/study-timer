@@ -1,6 +1,6 @@
 // node test.mjs
 import assert from 'node:assert/strict';
-import { Store, remaining, clock, duration, parsePlayer, ringColors, ringShare, ringMinutes } from './core.js';
+import { Store, remaining, clock, duration, parsePlayer, ringShare, ringMinutes } from './core.js';
 
 const memory = () => { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; };
 const at = (d, h = 14) => new Date(2026, 11, d, h).getTime();
@@ -49,10 +49,4 @@ assert.deepEqual([ringShare(25 * min, 15 * min), ringShare(120 * min, 60 * min)]
 assert.deepEqual([ringMinutes(0.75, 25, true), ringMinutes(0, 25, true), ringMinutes(0.1, 90, false)], [45, 60, 6]);
 assert.deepEqual([ringMinutes(0.02, 59, false), ringMinutes(0.98, 2, false), ringMinutes(0, 58, false), ringMinutes(0, 3, false)], [60, 1, 60, 1]);
 
-// Song colors: the vivid part wins over a dark background, and gray covers give a soft white.
-const cover = (...parts) => parts.flatMap(([n, r, g, b]) => Array(n).fill([r, g, b, 255]).flat());
-const hue = colors => Number(colors[1].match(/hsl\((\d+)/)[1]);
-assert.ok(Math.abs(hue(ringColors(cover([800, 12, 12, 16], [200, 230, 40, 130]))) - 332) < 6);
-assert.ok(Math.abs(hue(ringColors(cover([900, 200, 190, 180], [100, 20, 90, 220]))) - 219) < 6);
-assert.match(ringColors(cover([500, 0, 0, 0], [500, 255, 255, 255]))[1], /0% 86%/);
 console.log('all checks passed');

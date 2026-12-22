@@ -43,7 +43,7 @@
       <div class="window">
         <img class="layer" src="scene.svg" alt=""><img class="layer twinkle" src="stars.svg" alt="">
         <div class="moon"></div>
-        <div class="record"><div class="spin" id="spin"></div></div>
+        <div class="record"><div class="covers" id="covers"></div><div class="glass"></div></div>
         <div class="beam"></div>
         <img class="layer" src="tower.svg" alt="">
       </div>
@@ -52,7 +52,7 @@
           <linearGradient id="band" x2=".6" y2="1"><stop class="c1"/><stop class="c2" offset=".5"/><stop class="c3" offset="1"/></linearGradient>
           <radialGradient id="bead" cx=".38" cy=".3" r=".8"><stop stop-color="#fff"/><stop offset="1" stop-color="#e9e9ee"/></radialGradient>
           <mask id="filled" maskUnits="userSpaceOnUse" x="-6" y="-6" width="392" height="392"><g stroke="#fff"><circle class="arc" cx="190" cy="190" r="164" stroke-width="44" transform="rotate(-90 190 190)"/></g></mask>
-          <mask id="gaps" maskUnits="userSpaceOnUse" x="-6" y="-6" width="392" height="392"><path fill="#fff" d="M-6-6h392v392H-6z"/><circle cx="354" cy="190" r="17" fill="#000"/><circle cx="190" cy="354" r="17" fill="#000"/><circle cx="26" cy="190" r="17" fill="#000"/><circle cx="190" cy="26" r="13" fill="#000"/></mask>
+          <mask id="gaps" maskUnits="userSpaceOnUse" x="-6" y="-6" width="392" height="392"><path fill="#fff" d="M-6-6h392v392H-6z"/><circle cx="354" cy="190" r="17" fill="#000"/><circle cx="190" cy="354" r="17" fill="#000"/><circle cx="26" cy="190" r="17" fill="#000"/></mask>
         </defs>
         <g class="numbers"><text x="354" y="195">15</text><text x="190" y="359">30</text><text x="26" y="195">45</text></g>
         <g class="glow"><circle class="arc" cx="190" cy="190" r="164" stroke-width="47" transform="rotate(-90 190 190)"/><circle class="arc" cx="190" cy="190" r="164" stroke-width="51" transform="rotate(-90 190 190)"/><circle class="arc" cx="190" cy="190" r="164" stroke-width="55" transform="rotate(-90 190 190)"/><circle class="arc" cx="190" cy="190" r="164" stroke-width="59" transform="rotate(-90 190 190)"/><circle class="arc" cx="190" cy="190" r="164" stroke-width="63" transform="rotate(-90 190 190)"/><circle class="arc" cx="190" cy="190" r="164" stroke-width="67" transform="rotate(-90 190 190)"/><circle class="arc" cx="190" cy="190" r="164" stroke-width="71" transform="rotate(-90 190 190)"/><circle class="arc" cx="190" cy="190" r="164" stroke-width="75" transform="rotate(-90 190 190)"/></g>
@@ -63,7 +63,7 @@
           <circle class="shine" cx="190" cy="190" r="181" stroke-width="5"/><circle class="shine" cx="190" cy="190" r="181.5" stroke-width="2"/>
           <circle class="shade" cx="190" cy="190" r="145" stroke-width="5"/>
         </g>
-        <g id="knob"><circle r="16" fill="url(#bead)"/><circle class="dot" r="4.5"/><path class="arrow" d="M-5.5 1.500 0-4.5l5.5 6M0-4V6.500"/></g>
+        <g id="knob"><circle r="16" fill="url(#bead)" stroke="#000" stroke-opacity=".2" stroke-width="1"/><circle class="dot" r="4.5"/><path class="arrow" d="M-5.5 1.500 0-4.5l5.5 6M0-4V6.500"/></g>
       </svg>
     </div>
   </div>
@@ -73,6 +73,7 @@
     <div class="under"><div class="song" id="song"></div><p class="note" id="note" role="status"></p></div>
   </div>
 
+  <div class="colors" id="colors" role="group" aria-label="Ring color"></div>
   <div class="presets" id="presets" role="group" aria-label="Minutes"></div>
   <div class="controls">
     <button class="key light" id="sound" aria-label="End sound"><svg><use/></svg></button>

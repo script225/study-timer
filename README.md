@@ -9,7 +9,8 @@ Live: https://study-timer-nine-rose.vercel.app
 - Countdown from 1 to 180 minutes, with pause and early end; drag the ring to set up to an hour
 - Subjects, daily total, streak and history, saved only on the device
 - Full-screen mode, landscape layout, screen kept awake while counting
-- A record that spins over the lighthouse whenever Spotify plays, and a ring that takes the cover's color
+- A record that spins over the lighthouse whenever Spotify plays, with its cover under turning glass
+- Five pastel ring colors: pink, orange, red, black, white
 - Works offline once opened
 
 On iPhone, use Share > Add to Home Screen to run it without Safari's bars.

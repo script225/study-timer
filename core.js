@@ -126,38 +126,6 @@ export function parsePlayer(player) {
   return { id: uri, title: name, artist: artists.map(a => a.name).join(', '), cover: album?.images?.[0]?.url ?? null };
 }
 
-// ---------- Song colors
-
-const toHSL = (r, g, b) => {
-  const hi = Math.max(r, g, b) / 255, lo = Math.min(r, g, b) / 255, d = hi - lo, l = (hi + lo) / 2;
-  if (!d) return [0, 0, l];
-  const h = hi === r / 255 ? ((g - b) / 255 / d + 6) % 6 : hi === g / 255 ? (b - r) / 255 / d + 2 : (r - g) / 255 / d + 4;
-  return [h * 60, d / (1 - Math.abs(2 * l - 1)), l];
-};
-
-/**
- * The cover's strongest color as five shades for the ring: highlight, main, shadow, marks, numbers.
- * Averaging a cover gives mud, so this finds the most colorful hue instead.
- */
-export function ringColors(pixels) {
-  const bins = Array.from({ length: 18 }, () => ({ weight: 0, x: 0, y: 0, s: 0 }));
-  for (let i = 0; i < pixels.length; i += 4) {
-    const [h, s, l] = toHSL(pixels[i], pixels[i + 1], pixels[i + 2]);
-    const chroma = s * (1 - Math.abs(2 * l - 1)), bin = bins[Math.floor(h / 20) % 18], turn = h * Math.PI / 180;
-    bin.weight += chroma * chroma;
-    bin.x += Math.cos(turn) * chroma * chroma;
-    bin.y += Math.sin(turn) * chroma * chroma;
-    bin.s += s * chroma * chroma;
-  }
-  const best = bins.reduce((a, b) => (b.weight > a.weight ? b : a)), count = pixels.length / 4;
-  const gray = best.weight / count < 0.003;     // black and white cover
-  const h = Math.round((Math.atan2(best.y, best.x) * 180 / Math.PI + 360) % 360);
-  const s = gray ? 0 : Math.round(Math.min(0.9, Math.max(0.6, best.s / best.weight)) * 100);
-  // Blues and purples look darker than yellows at the same lightness.
-  const l = gray ? 86 : h > 215 && h < 290 ? 68 : h > 45 && h < 190 ? 48 : 58;
-  return [Math.min(94, l + 20), l, l - 9, l * 0.42, l * 0.27].map(v => `hsl(${h} ${s}% ${Math.round(v)}%)`);
-}
-
 // ---------- The ring: a full circle is an hour, unless the session is longer
 
 export const ringShare = (total, left) => (total <= 3600000 ? left / 3600000 : left / total);
