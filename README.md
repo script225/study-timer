@@ -6,10 +6,10 @@ Live: https://study-timer-nine-rose.vercel.app
 
 ## Features
 
-- Countdown from 1 to 180 minutes, with pause and early end
+- Countdown from 1 to 180 minutes, with pause and early end; drag the ring to set up to an hour
 - Subjects, daily total, streak and history, saved only on the device
 - Full-screen mode, landscape layout, screen kept awake while counting
-- A turntable that plays along whenever Spotify does, with the cover and song
+- A record that spins over the lighthouse whenever Spotify plays, and a ring that takes the cover's color
 - Works offline once opened
 
 On iPhone, use Share > Add to Home Screen to run it without Safari's bars.
@@ -32,5 +32,7 @@ Vercel deploys every push to `main`.
 - `app.js`: screen, sounds, sheets
 - `core.js`: timer, streak and history logic, covered by `test.mjs`
 - `vinyl.js`: draws the record
+- `ring.svg`, `scene.svg`, `stars.svg`, `tower.svg`: the ring and the lighthouse
+- `nunito.woff2`: the font, under the license in `nunito-license.txt`
 - `spotify.js`: Spotify sign-in and current song
 - `sw.js`: offline copy

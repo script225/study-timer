@@ -1,10 +1,13 @@
-/* Same look as the iPhone app. Every color is here. */
+@font-face { font-family: Nunito; src: url(nunito.woff2) format("woff2"); font-weight: 200 1000; font-display: swap; }
+
+/* Every color is here. The ring's five follow the song. */
 :root {
   --ink: #fff; --muted: #a6a6a6; --track: #333; --light: #a6a6a6; --accent: #ff6a00;
+  --c1: #ff9a4a; --c2: #ff6a00; --c3: #f05a00; --c4: #8a2f00; --c5: #5a1e00;
   --spring: linear(0, .061 4%, .19 9%, .44 18%, .655 28%, .805 38%, .905 50%, .96 62%, .99 78%, 1);  /* no bounce */
   --key: min(72px, (100vw - 76px) / 4);
   color-scheme: dark;
-  font: 17px/1.4 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  font: 600 17px/1.4 Nunito, -apple-system, system-ui, sans-serif;
 }
 * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
 html, body { height: 100%; background: #000; color: var(--ink); overflow: hidden; overscroll-behavior: none; }
@@ -17,13 +20,13 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 
 /* Layout: one set of parts, moved around by grid areas. */
 #app {
-  position: fixed; inset: 0; display: grid; gap: 0 24px;
+  position: fixed; inset: 0; display: grid; gap: 0 28px;
   padding: calc(env(safe-area-inset-top) + 12px) calc(env(safe-area-inset-right) + 20px)
            calc(env(safe-area-inset-bottom) + 12px) calc(env(safe-area-inset-left) + 20px);
-  grid: "bar" 44px "stage" minmax(0, 1fr) "summary" auto "presets" auto "controls" auto / minmax(0, 1fr);
+  grid: "bar" 44px "stage" minmax(0, 1fr) "clock" auto "presets" auto "controls" auto / minmax(0, 1fr);
 }
-.bar { grid-area: bar; } .stage, .clock { grid-area: stage; } .summary { grid-area: summary; }
-.presets { grid-area: presets; } .controls { grid-area: controls; } .line { display: none; }
+.bar { grid-area: bar; } .stage { grid-area: stage; } .clock { grid-area: clock; }
+.presets { grid-area: presets; } .controls { grid-area: controls; }
 
 .bar { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; }
 .icon { width: 44px; height: 44px; display: grid; place-items: center; color: var(--muted); }
@@ -34,28 +37,68 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 .subject.empty, [data-state]:not([data-state=idle]) .subject { color: var(--muted); }
 [data-state]:not([data-state=idle]) .subject svg { opacity: 0; }
 
-.stage { container-type: size; display: grid; place-items: center; }
-.dial { width: min(300px, 100cqmin); aspect-ratio: 1; stroke-width: 3; }
-.dial circle { stroke: var(--track); }
-#ring { stroke: var(--accent); stroke-dasharray: 1 2; transition: stroke-dashoffset .5s var(--spring), stroke .35s; }
-#ring.glide, #line.glide { transition: stroke-dashoffset 1s linear, transform 1s linear, stroke .35s, background-color .35s; }
-[data-state=paused] #ring { stroke: var(--muted); }
-
-.clock { container-type: size; display: grid; place-content: center; justify-items: center; text-align: center; position: relative; pointer-events: none; }
-#time {
-  font-size: min(76px, 25cqmin); font-weight: 300; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.02em;
-  white-space: nowrap; transition: color .35s; padding: .3em .1em; display: flex;
+/* The ring and the scene inside it. Moving parts are separate layers, so the phone only slides them around. */
+.stage { container-type: size; display: grid; place-items: center; margin: 0 -10px; }
+.face { position: relative; touch-action: none; width: min(100cqmin, 420px); aspect-ratio: 1; }
+.layer { position: absolute; inset: 0; width: 100%; height: 100%; }
+.window { position: absolute; inset: 16.33%; border-radius: 50%; overflow: hidden; isolation: isolate; box-shadow: 0 0 0 1px rgb(255 255 255 / .22); }
+.window .layer { pointer-events: none; }
+.twinkle { animation: twinkle 5s ease-in-out infinite; }
+@keyframes twinkle { 50% { opacity: .25; } }
+.moon { position: absolute; left: 22.3%; top: 19.7%; width: 11.4%; aspect-ratio: 1; border-radius: 50%; transition: opacity .5s;
+  background: radial-gradient(circle at 32% 38%, #d9c9ac 10%, transparent 11%), radial-gradient(circle at 65% 68%, #d9c9ac 7%, transparent 8%), #f3e6cf; }
+.vinyl .moon { opacity: 0; }
+/* The record grows out of the moon and shrinks back into it. */
+.record { position: absolute; left: 12%; top: 8.7%; width: 54.6%; aspect-ratio: 1; border-radius: 50%; box-shadow: 0 0 7cqmin rgb(255 217 176 / .3);
+  opacity: 0; visibility: hidden; transform: translate(-20.700%, -19.500%) scale(.21); transition: transform .9s var(--spring), opacity .4s, visibility .9s; }
+.vinyl .record { opacity: 1; visibility: visible; transform: none; }
+.record::after {   /* light stays put while the record turns under it */
+  content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .28);
+  background: conic-gradient(from 12deg, transparent, rgb(255 255 255 / .24) 16deg, transparent 32deg 180deg, rgb(255 255 255 / .24) 196deg, transparent 212deg);
+  -webkit-mask: radial-gradient(closest-side, transparent 50%, #000 50.5%); mask: radial-gradient(closest-side, transparent 50%, #000 50.5%);
 }
-#time span { display: inline-block; }
+.spin, .disc, .disc canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; }
+.spin { animation: spin 8s linear infinite paused; will-change: transform; }
+.vinyl .spin { animation-play-state: running; }
+@keyframes spin { to { transform: rotate(1turn); } }
+.disc .label { position: absolute; inset: 25%; border-radius: 50%; overflow: hidden; background: var(--accent); display: grid; place-items: center; color: #000; }
+.disc img { width: 100%; height: 100%; object-fit: cover; }
+.disc .label svg { width: 34%; height: 34%; translate: 0 -62%; }
+.disc::after { content: ""; position: absolute; inset: 48.7%; border-radius: 50%; background: #000; }
+.beam { position: absolute; left: -20%; top: 19.33%; width: 92.33%; height: 30.67%; clip-path: polygon(100% 59.800%, 0 0, 0 100%); transform-origin: 100% 59.800%;
+  background: linear-gradient(90deg, transparent, rgb(255 226 176 / .62)); animation: sweep 9s ease-in-out infinite; transition: opacity .8s; }
+.vinyl .beam { opacity: .38; }
+@keyframes sweep { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(9deg); } }
+
+.live { overflow: visible; stroke: none; }
+[data-state=idle] .live { cursor: grab; }
+.arc { fill: none; stroke-linecap: round; }
+.main { stroke: url(#band); }
+.glow { stroke: var(--c2); stroke-opacity: .05; }   /* thin layers: a blur would redraw every second */
+.marks { fill: none; stroke-linecap: butt; stroke: var(--c4); stroke-opacity: .6; stroke-width: 17; stroke-dasharray: .3 .7; stroke-dashoffset: .15; }
+.numbers { fill: #fff; fill-opacity: .8; font-size: 15px; font-weight: 800; text-anchor: middle; } .numbers.dark { fill: var(--c5); fill-opacity: 1; }
+.numbers text { transition: opacity .3s; }
+.shine { fill: none; stroke: #fff; stroke-opacity: .3; } .shade { fill: none; stroke: #000; stroke-opacity: .3; }
+.dot { fill: var(--c2); } .arrow { fill: none; stroke: var(--c4); stroke-width: 2.2; }
+[data-state=idle] .dot, [data-state]:not([data-state=idle]) .arrow { opacity: 0; }
+.c1 { stop-color: var(--c1); } .c2 { stop-color: var(--c2); } .c3 { stop-color: var(--c3); }
+.c1, .c2, .c3, .glow, .marks, .dot, .arrow, .numbers.dark { transition: stop-color .8s, stroke .8s, fill .8s, opacity .35s; }
+.live .main, .glow, #knob { transition: opacity .35s; } [data-state=paused] .main { opacity: .45; } [data-state=paused] .glow { opacity: 0; }
+
+.clock { container-type: size; height: clamp(116px, 20dvh, 164px); margin: 6px 0 12px; display: grid; place-content: center; justify-items: center; text-align: center; position: relative; }
+#time {
+  font-size: min(92px, 24.5cqw, 60cqh); font-weight: 600; line-height: 1; white-space: nowrap; transition: color .35s; display: flex; pointer-events: none;
+}
+#time span { display: inline-block; width: .59em; text-align: center; } #time .colon { width: .28em; }
 [data-state=idle] #time { pointer-events: auto; }
 [data-state=paused] #time { color: var(--muted); }
-.note { position: absolute; left: 0; right: 0; top: calc(50% + min(48px, 16cqmin)); font-size: 15px; color: var(--muted); transition: opacity .35s; }
-.note:empty { opacity: 0; }
-.song { display: none; font-size: 15px; max-width: 100%; }
-.song > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.under { display: grid; justify-items: center; min-height: 46px; margin-top: 10px; max-width: 100cqw; }
+.under > * { grid-area: 1 / 1; min-width: 0; max-width: 100%; transition: opacity .35s; }
+.note { font-size: 15px; color: var(--muted); }
+.song > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.35; }
 .song small { display: block; font-size: 15px; color: var(--muted); }
+.song:not(.on), .song.on + .note { opacity: 0; }
 
-.summary { text-align: center; font-size: 15px; color: var(--muted); padding: 8px 0 12px; }
 .presets, .controls { display: flex; justify-content: space-between; gap: 12px; max-width: 440px; width: 100%; justify-self: center; }
 .presets { margin-bottom: 12px; transition: opacity .35s, visibility .35s; }
 [data-state]:not([data-state=idle]) .presets { opacity: 0; visibility: hidden; }
@@ -63,74 +106,36 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 /* Keys light up the instant they're touched, then fade out, like the calculator. */
 .key {
   min-width: var(--key); height: var(--key); border-radius: 99px; background: var(--track); display: grid; place-items: center;
-  font-size: 22px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--ink); text-decoration: none; padding: 0 8px;
+  font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); text-decoration: none; padding: 0 8px;
   transition: scale .35s var(--spring), filter .35s ease-out, background-color .35s, color .35s;
 }
 .key:active { scale: .95; filter: brightness(1.35); transition-duration: .05s; }
 .key svg { width: 25px; height: 25px; }
 .key > * { grid-area: 1 / 1; transition: opacity .25s; }
 .key.light { background: var(--light); color: #000; }
-.key.go { background: var(--accent); flex: 1; }
-.key[aria-pressed=true] { background: #fff; color: var(--accent); }
+.key.go { background: var(--accent); color: #000; font-weight: 800; flex: 1; }
+.key[aria-pressed=true] { background: #fff; color: #d95700; }
 [data-state=idle] #end span, [data-state]:not([data-state=idle]) #end svg { opacity: 0; }
-
-/* Turntable */
-.deck { display: none; position: relative; width: 100cqmin; aspect-ratio: 1; border-radius: 9cqmin; overflow: hidden; background: rgb(0 0 0 / .32);
-  background-color: var(--plate, #573311); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .16); transition: background-color .6s; }
-.deck::before { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent, rgb(0 0 0 / .42)); }
-.platter { position: absolute; inset: 6.5%; border-radius: 50%; box-shadow: 0 1.2cqmin 4cqmin rgb(0 0 0 / .45); }
-.platter::after {   /* light stays put while the record turns under it */
-  content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .22);
-  background: conic-gradient(from 20deg, transparent, rgb(255 255 255 / .2) 12%, transparent 25% 50%, rgb(255 255 255 / .2) 62%, transparent 75%);
-  -webkit-mask: radial-gradient(closest-side, transparent 60%, #000 60.5%); mask: radial-gradient(closest-side, transparent 60%, #000 60.5%);
-}
-.spin, .disc, .disc canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; }
-.spin { animation: spin 6s linear infinite; will-change: transform; }
-@keyframes spin { to { transform: rotate(1turn); } }
-.disc .label { position: absolute; inset: 20%; border-radius: 50%; overflow: hidden; background: var(--accent); display: grid; place-items: center; color: #000; }
-.disc img { width: 100%; height: 100%; object-fit: cover; }
-.disc .label svg { width: 24%; height: 24%; translate: 0 -75%; }
-.disc::after { content: ""; position: absolute; inset: 48.9%; border-radius: 50%; background: #000; }
-.pivot { position: absolute; left: 78.5%; top: 5.5%; width: 18%; aspect-ratio: 1; border-radius: 50%; background: rgb(255 255 255 / .06); box-shadow: 0 0 0 1px rgb(0 0 0 / .4); }
-.arm { position: absolute; inset: 0; stroke: none; transform-origin: 87.5% 14.5%; transform: rotate(-4deg); will-change: transform;
-  filter: drop-shadow(-.8cqmin 1.2cqmin 1cqmin rgb(0 0 0 / .4)); transition: transform .9s var(--spring); }
-
-/* With the record: it takes the ring's place and the time moves below it */
-.vinyl .dial, .vinyl .summary { display: none; }
-.vinyl .deck, .vinyl .song { display: block; }
-.vinyl .clock { grid-area: summary; height: clamp(116px, 19dvh, 160px); margin: 10px 0; }
-.vinyl #time { font-size: min(84px, 26cqw, 50cqh); padding: .08em .1em; }
-.vinyl .note { position: static; }
 
 /* Sideways */
 @media (orientation: landscape) {
-  #app { grid: "stage bar" 44px "stage summary" minmax(0, 1fr) "stage presets" auto "stage controls" auto / minmax(0, 1fr) minmax(324px, 380px); }
-  .summary { align-self: end; }
+  #app { grid: "stage bar" 44px "stage clock" minmax(0, 1fr) "stage presets" auto "stage controls" auto / minmax(0, 1fr) minmax(324px, 380px); }
+  .stage { margin: 0; }
+  .clock { height: auto; margin: 0; }
   .presets, .controls { max-width: none; }
-  .vinyl .clock { grid-area: 2 / 2 / 3 / 3; height: auto; margin: 0; }
-  .vinyl:not([data-state=idle]) .presets { display: none; }
-  .vinyl:not([data-state=idle]) .clock { grid-row-end: 4; }
+  [data-state]:not([data-state=idle]) .presets { display: none; }
 }
 
-/* Maximized: just the time, as large as it fits */
-#app.full { grid: "stage" minmax(0, 1fr) "line" 3px / minmax(0, 1fr); gap: 14px 28px; padding-bottom: calc(env(safe-area-inset-bottom) + 20px); }
-.full .bar, .full .summary, .full .presets, .full .controls, .full .dial { display: none; }
-.full .line { display: block; grid-area: line; border-radius: 9px; background: var(--track); overflow: hidden; }
-#line { display: block; height: 100%; border-radius: 9px; background: var(--accent); transform-origin: left; transition: transform .5s var(--spring); }
-[data-state=paused] #line { background: var(--muted); }
-.full #time { font-size: min(calc(100cqw / var(--wide, 2.75)), 80cqh); padding: 0; pointer-events: none; }
-#app.full.vinyl { grid: "stage" minmax(0, 1fr) "clock" 230px "line" 3px / minmax(0, 1fr); }
-.full.vinyl .clock { grid-area: clock; height: auto; margin: 0; }
-.full.vinyl #time { font-size: min(calc(100cqw / var(--wide, 2.75)), 56cqh); }
-.full .note { position: absolute; top: auto; bottom: 0; }
-@media (orientation: landscape) {
-  #app.full.vinyl { grid: "stage clock" minmax(0, 1fr) "stage line" 3px / auto minmax(0, 1fr); }
-  .full.vinyl .stage { width: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 32px); max-width: 46vw; }
-  #app.full.vinyl .clock { grid-area: clock; }
-}
+/* Maximized: only the ring and the time */
+#app.full { grid: "stage" minmax(0, 1fr) "clock" 240px / minmax(0, 1fr); }
+.full .bar, .full .presets, .full .controls { display: none; }
+.full .clock { height: auto; margin: 0; }
+.full .face { width: 100cqmin; }
+.full #time { font-size: min(calc(100cqw / var(--wide, 2.7)), 62cqh); pointer-events: none; }
+@media (orientation: landscape) { #app.full { grid: "stage clock" minmax(0, 1fr) / auto minmax(0, 1fr); } .full .stage { width: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px); max-width: 48vw; } }
 
-/* Moving between layouts: the time and the record travel, everything else fades. */
-#time { view-transition-name: time; } .deck { view-transition-name: deck; } .controls { view-transition-name: controls; }
+/* Moving between layouts: the time and the ring travel, everything else fades. */
+#time { view-transition-name: time; } .face { view-transition-name: face; } .controls { view-transition-name: controls; }
 ::view-transition-group(*) { animation-duration: .5s; animation-timing-function: var(--spring); }
 ::view-transition-old(*), ::view-transition-new(*) { animation-duration: .3s; }
 ::view-transition-old(time), ::view-transition-new(time) { height: 100%; }
@@ -156,7 +161,7 @@ h3 { font-size: 17px; margin: 28px 0 8px; }
 .close svg { width: 24px; height: 24px; }
 dialog .key { height: 54px; font-size: 17px; }
 dialog p + *, dialog code + * { margin-top: 12px; }
-#lengthValue { display: block; text-align: center; font-size: 64px; font-weight: 300; line-height: 1.1; font-variant-numeric: tabular-nums; }
+#lengthValue { display: block; text-align: center; font-size: 64px; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .stepper { display: flex; align-items: center; gap: 16px; margin-top: 20px; }
 .stepper .key { min-width: 54px; font-size: 26px; }
 input[type=range] { flex: 1; min-width: 0; height: 44px; accent-color: var(--accent); touch-action: none; }
@@ -182,9 +187,9 @@ code { display: block; font-size: 15px; overflow-wrap: anywhere; -webkit-user-se
 [hidden] { display: none !important; }
 
 @media (prefers-reduced-motion: reduce) {
-  .spin { animation: none; }
+  .spin, .beam, .twinkle { animation: none; }
   .key:active { scale: 1; }
-  .arm, dialog, .switch input::after { transition-duration: 0s; }
+  .record, dialog, .switch input::after { transition-duration: 0s; }
   ::view-transition-group(*) { animation-duration: 0s; }
 }
 

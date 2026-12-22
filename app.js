@@ -1,6 +1,6 @@
-import { Store, remaining, clock, duration, day } from './core.js';
+import { Store, remaining, clock, duration, day, ringColors, ringShare, ringMinutes } from './core.js';
 import { spotify } from './spotify.js';
-import { drawMarble, averageColor, plateColors, PLAIN } from './vinyl.js';
+import { drawRecord, pixelsOf } from './vinyl.js';
 
 const $ = id => document.getElementById(id);
 const app = $('app'), store = new Store(localStorage);
@@ -33,15 +33,10 @@ function morph(change) {
   document.startViewTransition(change).finished.catch(() => {});
 }
 
-function render() {
+function render(animate = true) {
   const timer = store.active, state = !timer ? 'idle' : timer.end ? 'running' : 'paused';
   app.dataset.state = state;
   app.classList.toggle('full', full);
-  if (hasVinyl() && !app.classList.contains('vinyl')) {     // start the arm at rest, so it swings over
-    app.classList.add('vinyl');
-    $('arm').style.transform = 'rotate(-4deg)';
-    $('arm').getBoundingClientRect();
-  }
   app.classList.toggle('vinyl', hasVinyl());
 
   const label = $('subject'), name = timer ? timer.subject ?? 'Study' : store.subject ?? 'Choose subject';
@@ -59,35 +54,71 @@ function render() {
   $('sound').setAttribute('aria-pressed', pref('sound'));
   $('sound').querySelector('use').setAttribute('href', pref('sound') ? '#i-sound' : '#i-mute');
 
-  const streak = store.streak();
-  $('summary').textContent = `${duration(store.today())} today` + (streak ? `, ${streak}-day streak` : '');
-  $('note').textContent = state === 'paused' ? 'Paused' : hint || (store.last && !timer ? `${duration(store.last.ms)} logged` : '');
+  const streak = store.streak(), summary = `${duration(store.today())} today` + (streak ? `, ${streak}-day streak` : '');
+  const news = state === 'paused' ? 'Paused' : hint || (store.last && !timer ? `${duration(store.last.ms)} logged` : '');
+  $('note').textContent = news || summary;
+  $('song').classList.toggle('on', !!song && !news);
   if (hasVinyl() && shown === null) showSong();
-  tick();
+  tick(animate);
 }
 
 /** Runs every second while counting. Only touches what changed. */
-function tick() {
+function tick(animate = true) {
   const timer = store.active, total = timer?.total ?? store.minutes * 60000, left = timer ? remaining(timer, Date.now()) : total;
   const text = clock(left), time = $('time');
   if (time.textContent !== text) {
-    setDigits(time, text, !timer && time.textContent !== '' && !calm.matches);
+    setDigits(time, text, animate && !timer && time.textContent !== '' && !calm.matches);
     time.setAttribute('aria-label', timer ? `${text} remaining` : `${store.minutes} minutes. Change length`);
-    app.style.setProperty('--wide', text.length > 5 ? 3.4 : 2.75);
+    app.style.setProperty('--wide', text.length > 5 ? 3.3 : 2.7);
   }
-  // On a long session the ring moves under a pixel a second, so only short ones need gliding between ticks.
-  const glide = !!timer?.end && total <= 600000, target = timer?.end ? Math.max(0, left - (glide ? 1000 : 0)) : left;
-  for (const part of [$('ring'), $('line')]) part.classList.toggle('glide', glide);
-  $('ring').style.strokeDashoffset = 1 - target / total;
-  $('line').style.transform = `scaleX(${target / total})`;
-  const arm = 7 + 13 * (1 - left / total);
-  $('arm').style.transform = `rotate(${hasVinyl() ? arm.toFixed(2) : -4}deg)`;
+  turnRing(ringShare(total, left), total <= 3600000, animate);
 }
+
+const LAP = 2 * Math.PI * 164, arcs = document.querySelectorAll('.arc'), numbers = document.querySelectorAll('.numbers text');
+let share = null, sliding;
+/** Moves the ring's end. Small steps are instant; big ones ease there, and a new one takes over midway. */
+function turnRing(target, showNumbers, animate) {
+  cancelAnimationFrame(sliding);
+  for (const n of numbers) n.style.opacity = showNumbers && Math.abs(n.textContent / 60 - target) > 0.05 ? 1 : 0;
+  const draw = f => {
+    share = f;
+    for (const arc of arcs) arc.style.strokeDasharray = `${LAP * f} ${LAP * 2}`;
+    const turn = f * 2 * Math.PI;
+    $('knob').setAttribute('transform', `translate(${190 + 164 * Math.sin(turn)} ${190 - 164 * Math.cos(turn)}) rotate(${f * 360 + 90})`);
+  };
+  if (share === null || !animate || calm.matches || Math.abs(target - share) < 0.004) return draw(target);
+  const from = share, start = performance.now();
+  const step = now => {
+    const t = Math.min(1, Math.max(0, now - start) / 600), eased = 1 - (1 - t) ** 4;
+    draw(from + (target - from) * eased);
+    if (t < 1) sliding = requestAnimationFrame(step);
+  };
+  sliding = requestAnimationFrame(step);
+}
+
+/** Drag the ring, or tap a spot on it, to set up to an hour. */
+let dragging = false;
+const face = $('face');
+const setFromRing = (event, tapped) => {
+  const box = face.getBoundingClientRect(), x = event.clientX - box.left - box.width / 2, y = event.clientY - box.top - box.height / 2;
+  const away = Math.hypot(x, y) / box.width;
+  if (tapped && (away < 0.32 || away > 0.53)) return false;
+  const minutes = ringMinutes((Math.atan2(x, -y) / (2 * Math.PI) + 1) % 1, store.minutes, tapped);
+  if (minutes !== store.minutes) setMinutes(minutes, tapped);
+  return true;
+};
+face.onpointerdown = event => {
+  if (store.active || full || !setFromRing(event, true)) return;
+  dragging = true;
+  face.setPointerCapture(event.pointerId);
+};
+face.onpointermove = event => { if (dragging) setFromRing(event, false); };
+face.onpointerup = face.onpointercancel = () => { dragging = false; };
 
 function setDigits(box, text, roll) {
   const old = box.textContent.padStart(text.length);
   box.replaceChildren(...[...text].map((char, i) => {
-    const span = el('span', { textContent: char });
+    const span = el('span', { textContent: char, className: char === ':' ? 'colon' : '' });
     if (roll && old[i] !== char) {
       span.animate({ transform: ['translateY(.35em)', 'none'], opacity: [0, 1], filter: ['blur(4px)', 'none'] },
         { duration: 350, easing: 'cubic-bezier(.2, .8, .2, 1)' });
@@ -107,7 +138,7 @@ function schedule() {
   ticker = setTimeout(() => {
     if (store.finishIfDue()) {
       chime();
-      morph(render);
+      morph(() => render());
       update();
     } else {
       tick();
@@ -138,10 +169,10 @@ $('end').onclick = () => {
 for (const value of [15, 25, 45, 60]) {
   $('presets').append(el('button', { className: 'key', value, textContent: value, onclick: () => setMinutes(value) }));
 }
-function setMinutes(value) {
+function setMinutes(value, animate = true) {
   store.last = null;
   store.set('minutes', Math.min(180, Math.max(1, value)));
-  render();
+  render(animate);
 }
 
 // ---------- Sound and keeping the screen on
@@ -208,7 +239,7 @@ document.addEventListener('fullscreenchange', () => { if (!document.fullscreenEl
 function setFull(on) {
   full = on;
   if (!on) hint = '';
-  morph(render);
+  morph(() => render());
 }
 
 // ---------- The record
@@ -222,10 +253,9 @@ async function listen() {
   const found = await spotify.playing();
   asking = false;
   if (found !== undefined && found?.id !== song?.id) {
-    const before = hasVinyl();
     song = spotify.connected ? found : null;
-    if (hasVinyl()) showSong();
-    before === hasVinyl() ? render() : morph(render);
+    showSong();
+    render();
   }
   clearTimeout(polling);
   polling = setTimeout(listen, song ? 4000 : 6000);
@@ -235,25 +265,26 @@ async function listen() {
 async function showSong() {
   const track = song, key = track?.id ?? '';
   shown = key;
-  let cover = null, tint = PLAIN;
+  let cover = null, colors = null;
   if (track?.cover) {
     try {
       cover = Object.assign(new Image(), { crossOrigin: 'anonymous', alt: '', src: track.cover });
       await cover.decode();
-      tint = averageColor(cover);
+      colors = ringColors(pixelsOf(cover));
     } catch { cover = null; }
     if (shown !== key) return;      // skipped ahead while loading
   }
+  for (let i = 0; i < 5; i++) colors ? app.style.setProperty(`--c${i + 1}`, colors[i]) : app.style.removeProperty(`--c${i + 1}`);
+  if (!hasVinyl()) return;          // the record shrinks away with its last cover still on
   const canvas = el('canvas'), label = el('div', { className: 'label' }, cover ?? icon('note'));
-  drawMarble(canvas, tint);
+  drawRecord(canvas);
   const disc = el('div', { className: 'disc' }, canvas, label), old = [...$('spin').children];
   $('spin').append(disc);
+  const text = $('song');
+  if (track) text.replaceChildren(el('div', { textContent: track.title }), el('small', { textContent: track.artist }));
+  if (track) text.animate({ opacity: [0, 1] }, 600);
   if (old.length) await disc.animate({ opacity: [0, 1] }, { duration: 600, easing: 'ease-in-out' }).finished.catch(() => {});
   old.forEach(node => node.remove());
-  $('deck').style.setProperty('--plate', plateColors(tint)[0]);
-  const text = $('song');
-  text.replaceChildren(...(track ? [el('div', { textContent: track.title }), el('small', { textContent: track.artist })] : []));
-  text.animate({ opacity: [0, 1] }, 600);
 }
 
 // ---------- Sheets
@@ -364,7 +395,7 @@ function showMusic(problem = '') {
 $('always').onchange = e => { pref('always', e.target.checked); render(); };
 $('login').onclick = () => spotify.connect();
 $('connect').onsubmit = e => { e.preventDefault(); spotify.connect(e.target.elements.id.value); };
-$('disconnect').onclick = () => { spotify.disconnect(); song = null; shown = null; showMusic(); render(); };
+$('disconnect').onclick = () => { spotify.disconnect(); song = null; showSong(); showMusic(); render(); };
 
 // ---------- Start up
 
