@@ -1,0 +1,11 @@
+{
+  "headers": [{
+    "source": "/(.*)",
+    "headers": [
+      { "key": "Content-Security-Policy", "value": "default-src 'self'; img-src 'self' https://i.scdn.co; connect-src 'self' https://accounts.spotify.com https://api.spotify.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'" },
+      { "key": "Referrer-Policy", "value": "no-referrer" },
+      { "key": "X-Content-Type-Options", "value": "nosniff" },
+      { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }
+    ]
+  }]
+}

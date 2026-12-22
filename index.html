@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Study Timer</title>
+<meta name="description" content="A quiet countdown timer for studying.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Study Timer">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" class="defs">
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M9 18V6l10-2v12M9 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Zm10-2a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z"/></symbol>
+  <symbol id="i-max" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16ZM10 21h4"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16ZM10 21h4M4 4l16 16"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></symbol>
+</svg>
+
+<main id="app" data-state="idle">
+  <header class="bar">
+    <button class="icon" id="music" aria-label="Music"><svg><use href="#i-note"/></svg></button>
+    <button class="subject" id="subject"><span></span><svg><use href="#i-down"/></svg></button>
+    <button class="icon" id="maximize" aria-label="Full screen"><svg><use href="#i-max"/></svg></button>
+  </header>
+
+  <div class="stage" aria-hidden="true">
+    <svg class="dial" viewBox="0 0 300 300">
+      <circle cx="150" cy="150" r="148"/>
+      <circle cx="150" cy="150" r="148" pathLength="1" id="ring" transform="rotate(-90 150 150)"/>
+    </svg>
+    <div class="deck" id="deck">
+      <div class="pivot"></div>
+      <div class="platter"><div class="spin" id="spin"></div></div>
+      <svg class="arm" id="arm" viewBox="0 0 100 100">
+        <defs><linearGradient id="tube"><stop stop-color="#808080"/><stop offset=".5" stop-color="#f2f2f2"/><stop offset="1" stop-color="#8c8c8c"/></linearGradient></defs>
+        <rect x="86.4" y="14.5" width="2.2" height="52" rx="1.1" fill="url(#tube)"/>
+        <g fill="#1a1a1a">
+          <rect x="83.9" y="8" width="7.2" height="5" rx="1"/><rect x="84.7" y="12.3" width="5.6" height="5" rx=".8"/>
+          <rect x="86" y="16.5" width="3" height="5.5" rx=".6"/><rect x="86" y="63.5" width="3" height="4" rx=".6"/>
+          <g transform="translate(87.5 67) rotate(18)"><rect x="-2.8" width="5.6" height="8.5" rx="1"/><rect x="2" y="6" width="3.5" height=".9" rx=".4"/></g>
+        </g>
+      </svg>
+    </div>
+  </div>
+
+  <div class="clock">
+    <button id="time" role="timer"></button>
+    <div class="song" id="song"></div>
+    <p class="note" id="note" role="status"></p>
+  </div>
+
+  <p class="summary" id="summary"></p>
+  <div class="presets" id="presets" role="group" aria-label="Minutes"></div>
+  <div class="controls">
+    <button class="key light" id="sound" aria-label="End sound"><svg><use/></svg></button>
+    <button class="key go" id="go"><span>Start</span></button>
+    <button class="key light" id="end"><svg><use href="#i-list"/></svg><span>End</span></button>
+  </div>
+  <div class="line" aria-hidden="true"><i id="line"></i></div>
+</main>
+
+<dialog id="length" aria-label="Length">
+  <h2>Length</h2>
+  <output id="lengthValue"></output>
+  <div class="stepper">
+    <button class="key" id="less" aria-label="One minute less">&minus;</button>
+    <input type="range" id="range" min="1" max="180" aria-label="Minutes">
+    <button class="key" id="more" aria-label="One minute more">+</button>
+  </div>
+</dialog>
+
+<dialog id="subjects" aria-label="Subject">
+  <h2>Subject</h2>
+  <ul id="subjectList"></ul>
+  <form id="addSubject"><input name="name" placeholder="New subject" aria-label="New subject" maxlength="40" autocomplete="off" enterkeyhint="done"><button class="key go">Add</button></form>
+</dialog>
+
+<dialog id="history" aria-label="History"><h2>History</h2><div id="days"></div></dialog>
+
+<dialog id="musicSheet" aria-label="Music">
+  <h2>Music</h2>
+  <p>Turn the phone sideways during a session to see the record.</p>
+  <label class="switch"><span>Always show the record</span><input type="checkbox" id="always" role="switch"></label>
+  <p class="dim">A website can't see what Apple Music is playing, so use this for a plain record.</p>
+  <h3>Spotify</h3>
+  <div id="spotifyOff">
+    <p class="dim">Shows the cover and song. Needs Premium. On Spotify's developer dashboard, create an app, choose Web API and add this redirect link:</p>
+    <code id="redirect"></code>
+    <a class="key" href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Open dashboard</a>
+    <form id="connect"><input name="id" placeholder="Paste the Client ID" aria-label="Spotify Client ID" autocomplete="off" autocapitalize="off" spellcheck="false" required><button class="key go">Connect</button></form>
+  </div>
+  <div id="spotifyOn"><p class="good">Connected.</p><button class="key" id="disconnect">Disconnect</button></div>
+  <p class="good" id="problem" role="status"></p>
+</dialog>
+</body>
+</html>
