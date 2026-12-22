@@ -1,6 +1,6 @@
 import { Store, remaining, clock, duration, day, ringShare, ringMinutes } from './core.js';
 import { spotify } from './spotify.js';
-import { drawRecord } from './vinyl.js';
+import { drawGlass } from './vinyl.js';
 
 const $ = id => document.getElementById(id);
 const app = $('app'), store = new Store(localStorage);
@@ -171,10 +171,10 @@ $('end').onclick = () => {
 for (const value of [15, 25, 45, 60]) {
   $('presets').append(el('button', { className: 'key', value, textContent: value, onclick: () => setMinutes(value) }));
 }
-const RING_COLORS = ['pink', 'orange', 'red', 'black', 'white'];
+const RING_COLORS = ['pink', 'orange', 'red', 'black', 'white', 'yellow', 'green', 'blue', 'purple', 'brown'];
 const ringColor = () => RING_COLORS.includes(localStorage.getItem('ring')) ? localStorage.getItem('ring') : 'orange';
 for (const name of RING_COLORS) {
-  const dot = el('button', { ariaLabel: name, onclick: () => { localStorage.setItem('ring', name); render(); } });
+  const dot = el('button', { textContent: name, onclick: () => { localStorage.setItem('ring', name); render(); } });
   dot.dataset.ring = name;
   $('colors').append(dot);
 }
@@ -283,13 +283,16 @@ async function showSong() {
     if (shown !== key) return;      // skipped ahead while loading
   }
   if (!hasVinyl()) return;          // the record shrinks away with its last cover still on
-  const disc = el('canvas'), old = [...$('covers').children];
-  drawRecord(disc, cover);
-  $('covers').append(disc);
+  const glass = el('canvas'), center = cover ?? el('div', { className: 'plain' }, icon('note'));
+  const old = [...$('spin').children, ...$('center').children];
+  drawGlass(glass, cover);
+  $('spin').append(glass);
+  $('center').append(center);
   const text = $('song');
   if (track) text.replaceChildren(el('div', { textContent: track.title }), el('small', { textContent: track.artist }));
   if (track) text.animate({ opacity: [0, 1] }, 600);
-  if (old.length) await disc.animate({ opacity: [0, 1] }, { duration: 600, easing: 'ease-in-out' }).finished.catch(() => {});
+  const fades = old.length ? [glass, center].map(part => part.animate({ opacity: [0, 1] }, { duration: 600, easing: 'ease-in-out' }).finished) : [];
+  await Promise.all(fades).catch(() => {});
   old.forEach(node => node.remove());
 }
 
@@ -388,6 +391,7 @@ function openHistory() {
   $('history').showModal();
 }
 
+$('palette').onclick = event => { event.stopPropagation(); $('paletteSheet').showModal(); document.activeElement?.blur(); };   // not a tap to leave full screen
 $('music').onclick = () => { showMusic(); $('musicSheet').showModal(); document.activeElement?.blur(); };
 function showMusic(problem = '') {
   $('always').checked = pref('always');

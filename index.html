@@ -34,6 +34,7 @@
   <header class="bar">
     <button class="icon" id="music" aria-label="Music"><svg><use href="#i-note"/></svg></button>
     <button class="subject" id="subject"><span></span><svg><use href="#i-down"/></svg></button>
+    <button class="icon" id="palette" aria-label="Ring color"><i></i></button>
     <button class="icon" id="maximize" aria-label="Full screen"><svg><use href="#i-max"/></svg></button>
   </header>
 
@@ -43,7 +44,7 @@
       <div class="window">
         <img class="layer" src="scene.svg" alt=""><img class="layer twinkle" src="stars.svg" alt="">
         <div class="moon"></div>
-        <div class="record"><div class="covers" id="covers"></div><div class="glass"></div></div>
+        <div class="record"><div class="spin" id="spin"></div><div class="gleam"></div><div class="center" id="center"></div></div>
         <div class="beam"></div>
         <img class="layer" src="tower.svg" alt="">
       </div>
@@ -73,7 +74,6 @@
     <div class="under"><div class="song" id="song"></div><p class="note" id="note" role="status"></p></div>
   </div>
 
-  <div class="colors" id="colors" role="group" aria-label="Ring color"></div>
   <div class="presets" id="presets" role="group" aria-label="Minutes"></div>
   <div class="controls">
     <button class="key light" id="sound" aria-label="End sound"><svg><use/></svg></button>
@@ -91,6 +91,8 @@
     <button class="key" id="more" aria-label="One minute more">+</button>
   </div>
 </dialog>
+
+<dialog id="paletteSheet" aria-label="Ring color"><h2>Ring color</h2><div class="colors" id="colors"></div></dialog>
 
 <dialog id="subjects" aria-label="Subject">
   <h2>Subject</h2>
