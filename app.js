@@ -25,7 +25,8 @@ const icon = name => {
 
 // ---------- Drawing the screen
 
-const hasVinyl = () => !!song || pref('always');
+const fullRecord = () => localStorage.getItem('face') !== 'lighthouse';
+const hasVinyl = () => !!song || pref('always') || fullRecord();
 
 /** For changes that move things around: the browser morphs the old layout into the new one. */
 function morph(change) {
@@ -38,6 +39,9 @@ function render(animate = true) {
   app.dataset.state = state;
   app.classList.toggle('full', full);
   app.classList.toggle('vinyl', hasVinyl());
+  app.classList.toggle('spinning', !!song || pref('always'));
+  app.classList.toggle('bigrecord', fullRecord());
+  for (const face of $('faces').children) face.setAttribute('aria-pressed', (face.value === 'record') === fullRecord());
 
   const label = $('subject'), name = timer ? timer.subject ?? 'Study' : store.subject ?? 'Choose subject';
   label.firstElementChild.textContent = name;
@@ -413,6 +417,7 @@ function openHistory() {
   $('history').showModal();
 }
 
+for (const face of $('faces').children) face.onclick = () => { localStorage.setItem('face', face.value); if (!song) showSong(); render(); };
 $('palette').onclick = event => { event.stopPropagation(); $('paletteSheet').showModal(); document.activeElement?.blur(); };   // not a tap to leave full screen
 $('music').onclick = () => { showMusic(); $('musicSheet').showModal(); document.activeElement?.blur(); };
 function showMusic(problem = '') {

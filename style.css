@@ -56,7 +56,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 .vinyl .record { opacity: 1; visibility: visible; transform: none; }
 .spin, .spin canvas, .gleam, .center > * { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; }
 .spin { animation: spin 10s linear infinite paused; will-change: transform; }
-.vinyl .spin { animation-play-state: running; }
+.spinning .spin { animation-play-state: running; }
 @keyframes spin { to { transform: rotate(1turn); } }
 .gleam {   /* reflections stay put while the glass turns under them */
   background: conic-gradient(from 12deg, transparent, rgb(255 255 255 / .5) 18deg, transparent 38deg 180deg, rgb(255 255 255 / .38) 198deg, transparent 220deg);
@@ -64,8 +64,13 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 }
 .center { position: absolute; inset: 26%; border-radius: 50%; box-shadow: 0 0 0 .4cqmin rgb(255 255 255 / .75), 0 .4cqmin 2.4cqmin .6cqmin rgb(0 0 0 / .5); }
 .center img { object-fit: cover; }
-.center .plain { background: var(--accent); color: #000; display: grid; place-items: center; }
+.center .plain { background: var(--ring); color: var(--numbers); display: grid; place-items: center; transition: background .8s; }
+.picking .plain { transition: none; }
 .plain svg { width: 40%; height: 40%; }
+/* The other ring style: the record fills the whole middle. */
+.bigrecord .record { left: 0; top: 0; width: 100%; box-shadow: none; }
+.bigrecord .window > :not(.record) { opacity: 0; animation: none; }
+.window > .layer { transition: opacity .5s; }
 .beam { position: absolute; left: -20%; top: 19.33%; width: 92.33%; height: 30.67%; clip-path: polygon(100% 59.800%, 0 0, 0 100%); transform-origin: 100% 59.800%;
   background: linear-gradient(90deg, transparent, rgb(255 226 176 / .62)); animation: sweep 9s ease-in-out infinite; transition: opacity .8s; }
 .vinyl .beam { opacity: .38; }
@@ -83,6 +88,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 .dot { fill: var(--pen, var(--marks)); } .arrow { fill: none; stroke: var(--pen, var(--marks)); stroke-width: 2.2; }
 [data-state=idle] .dot, [data-state]:not([data-state=idle]) .arrow { opacity: 0; }
 .main, .glow, .marks, .dot, .arrow, .numbers.dark { transition: stroke .8s, fill .8s, opacity .35s; }
+[data-state]:not([data-state=idle]) #palette { visibility: hidden; }
 #knob { transition: opacity .35s; } [data-state=paused] .main { opacity: .45; } [data-state=paused] .glow { opacity: 0; }
 
 .clock { container-type: size; height: clamp(116px, 20dvh, 164px); margin: 6px 0 12px; display: grid; place-content: center; justify-items: center; text-align: center; position: relative; }
@@ -159,7 +165,7 @@ dialog[open]::backdrop { opacity: 1; }
 @starting-style { dialog[open]::backdrop { opacity: 0; } }
 dialog .grab { position: absolute; inset: 0 0 auto; height: 74px; touch-action: none; }
 dialog .grab::before { content: ""; position: absolute; left: 50%; top: 9px; width: 38px; height: 5px; margin-left: -19px; border-radius: 9px; background: #5a5a5e; }
-.field { position: relative; height: min(220px, 40dvh); border-radius: 20px; touch-action: none; cursor: crosshair;
+.field { position: relative; height: min(150px, 28dvh); border-radius: 20px; touch-action: none; cursor: crosshair;
   background: linear-gradient(#fff, rgb(255 255 255 / 0) 50%, rgb(0 0 0 / 0) 50%, rgb(0 0 0 / .78)), linear-gradient(90deg, red, #ff0, lime, cyan, blue, magenta, red); }
 #spot { position: absolute; width: 36px; height: 36px; margin: -18px; border-radius: 50%; background: var(--ring); border: 3px solid #fff; box-shadow: 0 1px 6px rgb(0 0 0 / .5), inset 0 0 0 1px rgb(0 0 0 / .15); pointer-events: none; transition: scale .3s var(--spring); }
 .field:active #spot { scale: 1.3; }
@@ -169,7 +175,15 @@ dialog .grab::before { content: ""; position: absolute; left: 50%; top: 9px; wid
 .colors button:active::before { scale: .85; }
 .colors [aria-pressed=true]::before { outline-color: #fff; }
 .picking :is(.main, .glow, .marks, .dot, .arrow, .numbers) { transition: none; }   /* follows the finger exactly */
-#paletteSheet::backdrop { background: rgb(0 0 0 / .15); }   /* the ring stays bright while choosing */
+#paletteSheet::backdrop { background: none; }   /* the ring keeps its exact color while choosing */
+@media (orientation: landscape) { #paletteSheet { max-width: min(400px, 46vw); margin-right: calc(env(safe-area-inset-right) + 12px); } #paletteSheet h2 { margin-bottom: 12px; } }
+.faces { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.faces button { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 99px; background: #2c2c2e; color: var(--muted); font-size: 16px; transition: background .25s, color .25s, scale .3s var(--spring); }
+.faces button:active { scale: .97; }
+.faces [aria-pressed=true] { background: #fff; color: #000; }
+.faces i { position: relative; flex: none; width: 40px; height: 40px; border-radius: 50%; overflow: hidden; }
+.faces img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mini-record { background: radial-gradient(circle, var(--ring) 32%, transparent 33%), conic-gradient(from 12deg, #0000, #fff9 18deg, #0000 38deg 180deg, #fff6 198deg, #0000 220deg), repeating-radial-gradient(circle, #29292e 0 2px, #4a4a52 3px); }
 h2 { font-size: 22px; line-height: 1.2; margin-bottom: 20px; }
 h3 { font-size: 17px; margin: 28px 0 8px; }
 .dim { color: var(--muted); font-size: 15px; } .good { color: var(--accent); }
