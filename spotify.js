@@ -3,7 +3,7 @@ import { parsePlayer } from './core.js';
 
 // The public ID of the Spotify app this site signs in with. Not a secret.
 // With it filled in, connecting is one button; empty, the Music sheet asks for one.
-const APP_ID = '';
+const APP_ID = '3ed1ad91eb054c59b663e1b9bdcb5979';
 
 const TOKEN = 'https://accounts.spotify.com/api/token';
 const redirect = location.origin + '/';
