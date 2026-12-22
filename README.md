@@ -10,7 +10,7 @@ Live: https://study-timer-nine-rose.vercel.app
 - Subjects, daily total, streak and history, saved only on the device
 - Full-screen mode, landscape layout, screen kept awake while counting
 - A record that spins over the lighthouse whenever Spotify plays, with its cover still in the middle and a glass copy turning around it
-- Ten pastel ring colors, picked from the palette button
+- Any ring color, picked by sliding over a color field, with ten ready-made ones
 - Works offline once opened
 
 On iPhone, use Share > Add to Home Screen to run it without Safari's bars.

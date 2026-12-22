@@ -1,6 +1,6 @@
 // node test.mjs
 import assert from 'node:assert/strict';
-import { Store, remaining, clock, duration, parsePlayer, ringShare, ringMinutes } from './core.js';
+import { Store, remaining, clock, duration, parsePlayer, ringShare, ringMinutes, fieldColor, fieldSpot, ringInks } from './core.js';
 
 const memory = () => { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; };
 const at = (d, h = 14) => new Date(2026, 11, d, h).getTime();
@@ -49,4 +49,12 @@ assert.deepEqual([ringShare(25 * min, 15 * min), ringShare(120 * min, 60 * min)]
 assert.deepEqual([ringMinutes(0.75, 25, true), ringMinutes(0, 25, true), ringMinutes(0.1, 90, false)], [45, 60, 6]);
 assert.deepEqual([ringMinutes(0.02, 59, false), ringMinutes(0.98, 2, false), ringMinutes(0, 58, false), ringMinutes(0, 3, false)], [60, 1, 60, 1]);
 
+// Color field: the corners are right, and a color is found again where it was picked.
+assert.deepEqual([fieldColor(0, 0.5), fieldColor(1 / 3, 0.5), fieldColor(2 / 3, 0.5), fieldColor(0.4, 0)], ['#ff0000', '#00ff00', '#0000ff', '#ffffff']);
+for (const [x, y] of [[0.1, 0.3], [0.55, 0.5], [0.8, 0.9]]) {
+  const spot = fieldSpot(fieldColor(x, y));
+  assert.ok(Math.abs(spot.x - x) < 0.01 && Math.abs(spot.y - y) < 0.01);
+}
+assert.equal(fieldSpot('#ffffff').x, null);
+assert.deepEqual([ringInks('#36363b').numbers, ringInks('#ffd000').numbers], ['#ffffff', '#403400']);
 console.log('all checks passed');

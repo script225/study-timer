@@ -138,3 +138,30 @@ export function ringMinutes(turn, was, tapped) {
   if (was - m > 30) return 60;
   return m || (was > 30 ? 60 : 1);
 }
+
+// ---------- Ring color, as "#rrggbb"
+
+const toRGB = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+const toHex = rgb => '#' + rgb.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+const mix = (rgb, other, amount) => rgb.map(v => v + (other - v) * amount);
+const DARKEST = 0.78;   // the field stops short of pure black, which would vanish on a black screen
+
+/** Color at a point of the field: hue from left to right, white at the top, dark at the bottom. x and y run 0 to 1. */
+export function fieldColor(x, y) {
+  const pure = [0, 4, 2].map(shift => 255 * Math.min(1, Math.max(0, Math.abs((x * 6 + shift) % 6 - 3) - 1)));
+  return toHex(y < 0.5 ? mix(pure, 255, 1 - y * 2) : mix(pure, 0, (y * 2 - 1) * DARKEST));
+}
+
+/** Where a color sits on the field. Grays have no hue, so x is null. */
+export function fieldSpot(hex) {
+  const [r, g, b] = toRGB(hex), hi = Math.max(r, g, b), lo = Math.min(r, g, b), d = hi - lo, light = (hi + lo) / 510;
+  const x = d < 12 ? null : (hi === r ? ((g - b) / d + 6) % 6 : hi === g ? (b - r) / d + 2 : (r - g) / d + 4) / 6;
+  return { x, y: light > 0.5 ? 1 - light : Math.min(1, 0.5 + (1 - light * 2) / DARKEST / 2) };
+}
+
+/** Marks, numbers and dot that stay readable on a ring of this color. */
+export function ringInks(hex) {
+  const rgb = toRGB(hex), [r, g, b] = rgb.map(v => (v / 255) ** 2.2), light = 0.21 * r + 0.72 * g + 0.07 * b, dark = light < 0.06;
+  const marks = toHex(dark ? mix(rgb, 255, 0.75) : mix(rgb, 0, 0.5));
+  return { marks, numbers: light < 0.26 ? '#ffffff' : toHex(mix(rgb, 0, 0.75)), pen: dark ? '#36363b' : marks };
+}

@@ -1,4 +1,4 @@
-import { Store, remaining, clock, duration, day, ringShare, ringMinutes } from './core.js';
+import { Store, remaining, clock, duration, day, ringShare, ringMinutes, fieldColor, fieldSpot, ringInks } from './core.js';
 import { spotify } from './spotify.js';
 import { drawGlass } from './vinyl.js';
 
@@ -51,8 +51,6 @@ function render(animate = true) {
   }
   $('end').setAttribute('aria-label', timer ? 'End' : 'History');
   for (const key of $('presets').children) key.setAttribute('aria-pressed', store.minutes == key.value);
-  app.dataset.ring = ringColor();
-  for (const dot of $('colors').children) dot.setAttribute('aria-pressed', dot.dataset.ring === ringColor());
   $('sound').setAttribute('aria-pressed', pref('sound'));
   $('sound').querySelector('use').setAttribute('href', pref('sound') ? '#i-sound' : '#i-mute');
 
@@ -171,13 +169,37 @@ $('end').onclick = () => {
 for (const value of [15, 25, 45, 60]) {
   $('presets').append(el('button', { className: 'key', value, textContent: value, onclick: () => setMinutes(value) }));
 }
-const RING_COLORS = ['pink', 'orange', 'red', 'black', 'white', 'yellow', 'green', 'blue', 'purple', 'brown'];
-const ringColor = () => RING_COLORS.includes(localStorage.getItem('ring')) ? localStorage.getItem('ring') : 'orange';
-for (const name of RING_COLORS) {
-  const dot = el('button', { textContent: name, onclick: () => { localStorage.setItem('ring', name); render(); } });
-  dot.dataset.ring = name;
+const RING_COLORS = { pink: '#ff4d9d', red: '#f5262e', orange: '#ff6a00', yellow: '#ffd000', green: '#1fc157', blue: '#1f86ff', purple: '#8a3ffc', brown: '#9b5a2b', black: '#36363b', white: '#ffffff' };
+function ringColor() {
+  const saved = localStorage.getItem('ring');
+  return /^#[0-9a-f]{6}$/.test(saved) ? saved : RING_COLORS[saved] ?? RING_COLORS.orange;   // earlier versions saved the name
+}
+function paintRing(spot) {
+  const color = ringColor(), inks = ringInks(color), at = spot ?? fieldSpot(color);
+  for (const [name, value] of Object.entries({ ring: color, ...inks })) document.documentElement.style.setProperty('--' + name, value);
+  $('spot').style.left = `${(at.x ?? 0.5) * 100}%`;
+  $('spot').style.top = `${at.y * 100}%`;
+  for (const dot of $('colors').children) dot.setAttribute('aria-pressed', dot.value === color);
+}
+for (const [name, value] of Object.entries(RING_COLORS)) {
+  const dot = el('button', { ariaLabel: name, value, onclick: () => { localStorage.setItem('ring', value); paintRing(); } });
+  dot.style.setProperty('--swatch', value);
   $('colors').append(dot);
 }
+const field = $('field');
+field.onpointerdown = field.onpointermove = event => {
+  if (event.type === 'pointerdown') {
+    field.setPointerCapture(event.pointerId);
+    app.classList.add('picking');
+  } else if (!app.classList.contains('picking')) return;
+  const box = field.getBoundingClientRect(), within = v => Math.min(1, Math.max(0, v));
+  const spot = { x: within((event.clientX - box.left) / box.width), y: within((event.clientY - box.top) / box.height) };
+  localStorage.setItem('ring', fieldColor(spot.x, spot.y));
+  paintRing(spot);
+};
+field.onpointerup = field.onpointercancel = () => app.classList.remove('picking');
+paintRing();
+
 function setMinutes(value, animate = true) {
   store.last = null;
   store.set('minutes', Math.min(180, Math.max(1, value)));

@@ -50,7 +50,6 @@
       </div>
       <svg class="layer live" viewBox="-6 -6 392 392">
         <defs>
-          <linearGradient id="band" x2=".6" y2="1"><stop class="c1"/><stop class="c2" offset=".5"/><stop class="c3" offset="1"/></linearGradient>
           <radialGradient id="bead" cx=".38" cy=".3" r=".8"><stop stop-color="#fff"/><stop offset="1" stop-color="#e9e9ee"/></radialGradient>
           <mask id="filled" maskUnits="userSpaceOnUse" x="-6" y="-6" width="392" height="392"><g stroke="#fff"><circle class="arc" cx="190" cy="190" r="164" stroke-width="44" transform="rotate(-90 190 190)"/></g></mask>
           <mask id="gaps" maskUnits="userSpaceOnUse" x="-6" y="-6" width="392" height="392"><path fill="#fff" d="M-6-6h392v392H-6z"/><circle cx="354" cy="190" r="17" fill="#000"/><circle cx="190" cy="354" r="17" fill="#000"/><circle cx="26" cy="190" r="17" fill="#000"/></mask>
@@ -92,7 +91,7 @@
   </div>
 </dialog>
 
-<dialog id="paletteSheet" aria-label="Ring color"><h2>Ring color</h2><div class="colors" id="colors"></div></dialog>
+<dialog id="paletteSheet" aria-label="Ring color"><h2>Ring color</h2><div class="field" id="field" aria-hidden="true"><i id="spot"></i></div><div class="colors" id="colors"></div></dialog>
 
 <dialog id="subjects" aria-label="Subject">
   <h2>Subject</h2>
